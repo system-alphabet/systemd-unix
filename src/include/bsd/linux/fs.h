@@ -95,6 +95,27 @@
 #ifndef FS_IOC_SETVERSION
 #define FS_IOC_SETVERSION       _IOW('v', 2, long)
 #endif
+
+#ifndef FSLABEL_MAX
+#define FSLABEL_MAX 256 /* Max chars for the interface; each fs may differ */
+#endif
+
+#ifndef FS_IOC_GETFSLABEL
+#define FS_IOC_GETFSLABEL       _IOR(0x94, 49, char[FSLABEL_MAX])
+#endif
+#ifndef FS_IOC_SETFSLABEL
+#define FS_IOC_SETFSLABEL       _IOW(0x94, 50, char[FSLABEL_MAX])
+#endif
+
+/* External file system UUID (FS_IOC_GETFSUUID) */
+struct fsuuid2 {
+        uint8_t len;
+        uint8_t uuid[16];
+};
+
+#ifndef FS_IOC_GETFSUUID
+#define FS_IOC_GETFSUUID        _IOR(0x15, 0, struct fsuuid2)
+#endif
 #ifndef FS_IOC_FSGETXATTR
 #define FS_IOC_FSGETXATTR       _IOR('X', 31, struct fsxattr)
 #endif

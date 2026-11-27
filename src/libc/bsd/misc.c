@@ -109,6 +109,7 @@ int dissected_image_mount(void *m, const char *where, uid_t uid_shift, uid_t uid
 int dissected_image_guess_verity_roothash(void *m, void *verity);
 int dissected_image_load_verity_sig_partition(void *m, int fd, void *verity);
 int dissected_image_relinquish(void *m);
+bool dm_verity_require_signatures(void);
 int mount_image_privately_full(const char *image, const void *image_policy,
                                unsigned int flags, const char *passphrase,
                                unsigned int ask_password_flags,
@@ -122,6 +123,11 @@ int mountfsd_connect(void **ret);
 int mountfsd_mount_image_fd(void *vl, int image_fd, int userns_fd,
                             const void *options, const void *image_policy,
                             const void *verity, unsigned int flags, void **ret);
+int mountfsd_mount_image_fd_full(void *vl, int image_fd, int userns_fd,
+                                 const void *options, const void *image_policy,
+                                 const void *verity, unsigned int flags,
+                                 int pin_image_policy, void **ret,
+                                 void **ret_pinned_image_policy);
 int mountfsd_mount_directory_fd(void *vl, int directory_fd, int userns_fd,
                                 unsigned int flags, int *ret_mount_fd);
 const char *nl80211_iftype_to_string(int i);
@@ -1431,6 +1437,11 @@ int dissected_image_relinquish(void *m) {
         return -ENOSYS;
 }
 
+/* dm_verity_require_signatures — from dissect-image.c (excluded on BSD) */
+bool dm_verity_require_signatures(void) {
+        return false;
+}
+
 /* mount_image_privately_full — from dissect-image.c (excluded on BSD);
  * mount_image_privately_interactively() is now a static inline wrapper around this. */
 int mount_image_privately_full(const char *image, const void *image_policy,
@@ -1471,6 +1482,16 @@ int mountfsd_mount_image_fd(void *vl, int image_fd, int userns_fd,
                             const void *verity, unsigned int flags, void **ret) {
         (void)vl; (void)image_fd; (void)userns_fd; (void)options;
         (void)image_policy; (void)verity; (void)flags; (void)ret;
+        return -ENOSYS;
+}
+int mountfsd_mount_image_fd_full(void *vl, int image_fd, int userns_fd,
+                                 const void *options, const void *image_policy,
+                                 const void *verity, unsigned int flags,
+                                 int pin_image_policy, void **ret,
+                                 void **ret_pinned_image_policy) {
+        (void)vl; (void)image_fd; (void)userns_fd; (void)options;
+        (void)image_policy; (void)verity; (void)flags; (void)pin_image_policy;
+        (void)ret; (void)ret_pinned_image_policy;
         return -ENOSYS;
 }
 int mountfsd_mount_directory_fd(void *vl, int directory_fd, int userns_fd,

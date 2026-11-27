@@ -121,3 +121,10 @@
 #ifndef IPPROTO_MPTCP
 #define IPPROTO_MPTCP           262
 #endif
+
+#ifndef IPPROTO_UDPLITE
+#define IPPROTO_UDPLITE         136
+#endif
+#ifndef IPPROTO_DCCP
+#define IPPROTO_DCCP            33
+#endif

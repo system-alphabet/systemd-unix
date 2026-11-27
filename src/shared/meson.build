@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
 shared_sources = files(
+        'ssh-util.c',
         'acl-util.c',
         'acpi-fpdt.c',
         'ask-password-agent.c',
@@ -114,8 +115,10 @@ shared_sources = files(
         'libarchive-util.c',
         'libaudit-util.c',
         'libcrypt-util.c',
+        'csi-inband-resize.c',
         'libfido2-util.c',
         'libmount-util.c',
+        'lock-util.c',
         'locale-setup.c',
         'log-assert-critical.c',
         'logs-show.c',
@@ -126,7 +129,7 @@ shared_sources = files(
         'machine-credential.c',
         'machine-id-setup.c',
         'machine-register.c',
-        'machine-tags.c',
+        'object-tags.c',
         'machine-util.c',
         'macvlan-util.c',
         'main-func.c',
@@ -148,7 +151,6 @@ shared_sources = files(
         'open-file.c',
         'options.c',
         'osc-context.c',
-        'osc-winsize.c',
         'output-mode.c',
         'pager.c',
         'parse-argument.c',

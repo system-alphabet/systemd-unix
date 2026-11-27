@@ -102,8 +102,20 @@ typedef int key_serial_t;
 #ifndef KEY_POS_READ
 #define KEY_POS_READ     0x02000000
 #endif
+#ifndef KEY_POS_WRITE
+#define KEY_POS_WRITE    0x04000000
+#endif
 #ifndef KEY_POS_SEARCH
 #define KEY_POS_SEARCH   0x08000000
+#endif
+#ifndef KEY_POS_LINK
+#define KEY_POS_LINK     0x10000000
+#endif
+#ifndef KEY_POS_SETATTR
+#define KEY_POS_SETATTR  0x20000000
+#endif
+#ifndef KEY_POS_ALL
+#define KEY_POS_ALL      0x3f000000
 #endif
 #ifndef KEY_USR_VIEW
 #define KEY_USR_VIEW     0x00010000
@@ -111,8 +123,20 @@ typedef int key_serial_t;
 #ifndef KEY_USR_READ
 #define KEY_USR_READ     0x00020000
 #endif
+#ifndef KEY_USR_WRITE
+#define KEY_USR_WRITE    0x00040000
+#endif
 #ifndef KEY_USR_SEARCH
 #define KEY_USR_SEARCH   0x00080000
+#endif
+#ifndef KEY_USR_LINK
+#define KEY_USR_LINK     0x00100000
+#endif
+#ifndef KEY_USR_SETATTR
+#define KEY_USR_SETATTR  0x00200000
+#endif
+#ifndef KEY_USR_ALL
+#define KEY_USR_ALL      0x003f0000
 #endif
 
 /* Special keyring shortcut IDs */
