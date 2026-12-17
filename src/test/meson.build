@@ -96,6 +96,7 @@ simple_tests += files(
         'test-fiemap.c',
         'test-fileio.c',
         'test-firstboot-util.c',
+        'test-fork-notify.c',
         'test-format-table.c',
         'test-format-util.c',
         'test-fs-util.c',
@@ -456,6 +457,10 @@ executables += [
                 'sources' : files('test-pe-writer.c'),
                 'import' : ['test-pe-binary'],
                 'dependencies' : libopenssl_cflags,
+        },
+        test_template + {
+                'sources' : files('test-pkcs11-util.c'),
+                'dependencies' : libp11kit_cflags,
         },
         test_template + {
                 'sources' : files('test-pkcs7-util.c'),

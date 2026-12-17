@@ -232,6 +232,9 @@ int copy_directory_at_full(int fdf, const char *from, int fdt, const char *to,
 int fw_nftables_add_masquerade(void *context, int af, const void *source, const void *destination, unsigned int source_port, unsigned int destination_port, const char *table);
 int fw_nftables_add_local_dnat(void *context, int af, int protocol, const void *source, const void *destination, unsigned int source_port, unsigned int destination_port, const void *remote, const void *previous);
 int drop_capability(unsigned cap);
+int keep_capability(unsigned cap);
+int capability_gain_cap_setpcap(void);
+int capability_drop_to_ambient(void);
 int socket_address_parse_netlink(void *a, const char *s);
 int socket_address_is(const void *a, const char *s, int type);
 int socket_address_is_netlink(const void *a, const char *s);
@@ -2192,6 +2195,22 @@ int fw_nftables_add_local_dnat(void *context, int af, int protocol, const void *
 /* drop_capability — from capability-util.c (excluded on BSD) */
 int drop_capability(unsigned cap) {
         (void)cap;
+        return -ENOSYS;
+}
+
+/* keep_capability — from capability-util.c (excluded on BSD) */
+int keep_capability(unsigned cap) {
+        (void)cap;
+        return -ENOSYS;
+}
+
+/* capability_gain_cap_setpcap — from capability-util.c (excluded on BSD) */
+int capability_gain_cap_setpcap(void) {
+        return -ENOSYS;
+}
+
+/* capability_drop_to_ambient — from capability-util.c (excluded on BSD) */
+int capability_drop_to_ambient(void) {
         return -ENOSYS;
 }
 

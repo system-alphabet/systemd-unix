@@ -84,3 +84,21 @@
 #ifndef OVERLAYFS_SUPER_MAGIC
 #define OVERLAYFS_SUPER_MAGIC   0x794c7630
 #endif
+#ifndef RAMFS_MAGIC
+#define RAMFS_MAGIC             0x858458f6
+#endif
+#ifndef NFS_SUPER_MAGIC
+#define NFS_SUPER_MAGIC         0x6969
+#endif
+#ifndef PIPEFS_MAGIC
+#define PIPEFS_MAGIC            0x50495045
+#endif
+#ifndef SOCKFS_MAGIC
+#define SOCKFS_MAGIC            0x534f434b
+#endif
+#ifndef CONFIGFS_MAGIC
+#define CONFIGFS_MAGIC          0x62656570
+#endif
+#ifndef RPC_PIPEFS_SUPER_MAGIC
+#define RPC_PIPEFS_SUPER_MAGIC  0x67596969
+#endif

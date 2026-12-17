@@ -28,8 +28,8 @@ else
         project_minor_version = '0'
 endif
 
-libsystemd_version = '0.45.0'
-libudev_version = '1.7.15'
+libsystemd_version = '0.46.0'
+libudev_version = '1.7.16'
 
 conf = configuration_data()
 conf.set_quoted('PROJECT_URL', 'https://systemd.io/')
@@ -843,18 +843,11 @@ endif
 # If -Dxxx-path option is found, use that. Otherwise, use the default from the
 # middle column; a full path is used directly, a relative path is converted to
 # /usr/bin/foo or /usr/sbin/foo, depending on whether split-bin is enabled.
-progs = [['quotaon',     'quotaon'                           ],
-         ['quotacheck',  'quotacheck'                        ],
-         ['kmod',        '/usr/bin/kmod'                     ],
-         ['kexec',       'kexec'                             ],
-         ['sulogin',     'sulogin'                           ],
+progs = [['sulogin',     'sulogin'                           ],
          ['swapon',      'swapon'                            ],
          ['swapoff',     'swapoff'                           ],
-         ['agetty',      'agetty'                            ],
          ['mount',       '/usr/bin/mount',                   'MOUNT_PATH'],
          ['umount',      '/usr/bin/umount',                  'UMOUNT_PATH'],
-         ['loadkeys',    '/usr/bin/loadkeys',                'KBD_LOADKEYS'],
-         ['setfont',     '/usr/bin/setfont',                 'KBD_SETFONT'],
          ['nologin',     'nologin'                           ],
          ['sftp-server', '/usr/libexec/openssh/sftp-server', 'SFTP_SERVER'],
         ]

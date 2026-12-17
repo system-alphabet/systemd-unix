@@ -63,6 +63,23 @@ int socket_set_xattrs(int fd, const char *path, char **xattrs) {
         return c;
 }
 
+int socket_bind_unix_path_label(int fd, const char *path, mode_t directory_mode, mode_t socket_mode) {
+        int r;
+
+        assert(fd >= 0);
+        assert(path);
+
+        (void) mkdir_parents_label(path, directory_mode);
+
+        WITH_UMASK(~socket_mode) {
+                r = bind_unix_path(fd, AT_FDCWD, path);
+                if (r == -EADDRINUSE && unlink(path) >= 0)
+                        r = bind_unix_path(fd, AT_FDCWD, path);
+        }
+
+        return r;
+}
+
 int socket_address_listen(
                 const SocketAddress *a,
                 int flags,
@@ -142,23 +159,9 @@ int socket_address_listen(
 
         p = socket_address_get_path(a);
         if (p) {
-                /* Create parents */
-                (void) mkdir_parents_label(p, directory_mode);
-
-                /* Enforce the right access mode for the socket */
-                WITH_UMASK(~socket_mode) {
-                        r = RET_NERRNO(bind(fd, &a->sockaddr.sa, a->size));
-                        if (r == -EADDRINUSE) {
-                                /* Unlink and try again */
-
-                                if (unlink(p) < 0)
-                                        return r; /* didn't work, return original error */
-
-                                r = RET_NERRNO(bind(fd, &a->sockaddr.sa, a->size));
-                        }
-                        if (r < 0)
-                                return r;
-                }
+                r = socket_bind_unix_path_label(fd, p, directory_mode, socket_mode);
+                if (r < 0)
+                        return r;
 
                 if (smack_label) {
                         r = mac_smack_apply(p, SMACK_ATTR_ACCESS, smack_label);

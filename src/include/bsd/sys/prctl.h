@@ -21,6 +21,9 @@
 #ifndef PR_SET_DUMPABLE
 #define PR_SET_DUMPABLE         4
 #endif
+#ifndef PR_SET_KEEPCAPS
+#define PR_SET_KEEPCAPS          8
+#endif
 #ifndef PR_SET_NAME
 #define PR_SET_NAME             15
 #endif

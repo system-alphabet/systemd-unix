@@ -273,6 +273,7 @@ static int parse_options(const char *options) {
                         if (r < 0)
                                 return r;
 
+
                 } else
                         log_warning("Encountered unknown option '%s', ignoring.", word);
         }
@@ -417,6 +418,7 @@ static int verb_attach(int argc, char *argv[], uintptr_t _data, void *userdata) 
                 return log_error_errno(r, "Failed to set up verity device '%s': %m", volume);
 
         (void) pcrextend_verity_now(
+                        "verity",
                         volume,
                         &IOVEC_MAKE(rh, rh_size),
                         signed_activation ? &IOVEC_MAKE(arg_root_hash_signature, arg_root_hash_signature_size) : NULL);

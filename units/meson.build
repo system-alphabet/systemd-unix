@@ -125,7 +125,7 @@ units = [
         },
         { 'file' : 'kexec.target' },
         {
-          'file' : 'kmod-static-nodes.service.in',
+          'file' : 'kmod-static-nodes.service',
           'conditions' : ['HAVE_KMOD', 'ENABLE_TMPFILES'],
           'symlinks' : ['sysinit.target.wants/'],
         },
@@ -172,11 +172,11 @@ units = [
           'conditions' : ['ENABLE_BINFMT'],
         },
         {
-          'file' : 'quotaon@.service.in',
+          'file' : 'quotaon@.service',
           'conditions' : ['ENABLE_QUOTACHECK'],
         },
         {
-          'file' : 'quotaon-root.service.in',
+          'file' : 'quotaon-root.service',
           'conditions' : ['ENABLE_QUOTACHECK'],
         },
         {
@@ -435,6 +435,7 @@ units = [
         { 'file' : 'systemd-journalctl-metrics@.service' },
         { 'file' : 'systemd-journalctl-metrics.socket' },
         { 'file' : 'systemd-kexec.service' },
+
 
         { 'file' : 'systemd-loop@.service' },
         {

@@ -1605,6 +1605,24 @@ static int cmdline_add_smbios11(char ***cmdline, int smbios_dir_fd, const char *
         return 0;
 }
 
+static int cmdline_add_smbios1(char ***cmdline) {
+        assert(cmdline);
+
+        if (!smbios_supported())
+                return 0;
+
+        /* Make ourselves identifiable to the VM payload via the SMBIOS Type #1 "System Information"
+         * structure, similar to what OpenStack Nova or RHV do. We leave the manufacturer ("QEMU") and
+         * the product name (e.g. "Standard PC (Q35 + ICH9, 2009)" or "KVM Virtual Machine") at QEMU's
+         * defaults though, since payloads (including systemd-detect-virt) look at these to recognize QEMU
+         * and KVM. Instead, we only set the family field, which QEMU leaves empty by default, and which
+         * the guest kernel exposes in /sys/class/dmi/id/product_family. */
+        if (strv_extend_many(cmdline, "-smbios", "type=1,family=systemd-vmspawn") < 0)
+                return log_oom();
+
+        return 0;
+}
+
 static int discover_root(char **ret) {
         int r;
         _cleanup_(dissected_image_unrefp) DissectedImage *image = NULL;
@@ -1671,13 +1689,14 @@ static int start_virtiofsd(
                 uid_t target_uid,
                 uid_t uid_range,
                 const char *runtime_dir,
-                char **ret_listen_address,
+                int *ret_fd,
                 PidRef *ret_pidref) {
 
         int r;
 
         assert(directory);
         assert(runtime_dir);
+        assert(ret_fd);
 
         _cleanup_free_ char *virtiofsd = NULL;
         r = find_virtiofsd(&virtiofsd);
@@ -1690,20 +1709,27 @@ static int start_virtiofsd(
         if (asprintf(&listen_address, "%s/sock-%"PRIx64, runtime_dir, random_u64()) < 0)
                 return log_oom();
 
-        union sockaddr_union su;
-        r = sockaddr_un_set_path(&su.un, listen_address);
-        if (r < 0)
-                return log_error_errno(r, "Failed to prepare unix socket '%s': %m", listen_address);
-
         _cleanup_close_ int sock = socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0);
         if (sock < 0)
                 return log_error_errno(errno, "Failed to create unix socket: %m");
 
-        if (bind(sock, &su.sa, r) < 0)
-                return log_error_errno(errno, "Failed to bind unix socket to '%s': %m", listen_address);
+        r = bind_unix_path(sock, AT_FDCWD, listen_address);
+        if (r < 0)
+                return log_error_errno(r, "Failed to bind unix socket to '%s': %m", listen_address);
 
         if (listen(sock, SOMAXCONN_DELUXE) < 0)
                 return log_error_errno(errno, "Failed to listen on unix socket '%s': %m", listen_address);
+
+        /* The socket path contains the machine name and doesn't fit into sun_path if the name is long. QEMU
+         * can only connect to paths that fit, so we connect to virtiofsd ourselves and pass the connected
+         * socket to QEMU. */
+        _cleanup_close_ int fd = socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0);
+        if (fd < 0)
+                return log_error_errno(errno, "Failed to create unix socket: %m");
+
+        r = connect_unix_path(fd, AT_FDCWD, listen_address);
+        if (r < 0)
+                return log_error_errno(r, "Failed to connect to unix socket '%s': %m", listen_address);
 
         _cleanup_free_ char *sockstr = NULL;
         if (asprintf(&sockstr, "%i", sock) < 0)
@@ -1802,8 +1828,7 @@ static int start_virtiofsd(
                 _exit(EXIT_FAILURE);
         }
 
-        if (ret_listen_address)
-                *ret_listen_address = TAKE_PTR(listen_address);
+        *ret_fd = TAKE_FD(fd);
 
         return 0;
 }
@@ -3449,13 +3474,8 @@ static int run_virtual_machine(int kvm_device_fd, int vhost_device_fd) {
         if (r < 0)
                 return log_error_errno(r, "Failed to mangle scope name: %m");
 
-        _cleanup_free_ char *sd_socket_activate = NULL;
-        r = find_executable("systemd-socket-activate", &sd_socket_activate);
-        if (r < 0)
-                return log_error_errno(r, "Failed to find systemd-socket-activate binary: %m");
-
         if (arg_directory) {
-                _cleanup_free_ char *listen_address = NULL;
+                _cleanup_close_ int virtiofsd_fd = -EBADF;
                 _cleanup_(fork_notify_terminate) PidRef child = PIDREF_NULL;
 
                 if (!GREEDY_REALLOC(children, n_children + 1))
@@ -3482,7 +3502,7 @@ static int run_virtual_machine(int kvm_device_fd, int vhost_device_fd) {
                                 /* target_uid= */ 0,
                                 /* uid_range= */ arg_uid_range,
                                 runtime_dir,
-                                &listen_address,
+                                &virtiofsd_fd,
                                 &child);
                 if (r < 0)
                         return r;
@@ -3503,9 +3523,9 @@ static int run_virtual_machine(int kvm_device_fd, int vhost_device_fd) {
                         return log_oom();
 
                 config.virtiofs.entries[config.virtiofs.n_entries++] = (VirtiofsInfo) {
-                        .id          = TAKE_PTR(id),
-                        .socket_path = TAKE_PTR(listen_address),
-                        .tag         = TAKE_PTR(tag),
+                        .id  = TAKE_PTR(id),
+                        .fd  = TAKE_FD(virtiofsd_fd),
+                        .tag = TAKE_PTR(tag),
                 };
 
                 if (strv_extend(&arg_kernel_cmdline_extra, "root=root rootfstype=virtiofs rw") < 0)
@@ -3570,7 +3590,8 @@ static int run_virtual_machine(int kvm_device_fd, int vhost_device_fd) {
 
         for (size_t j = 0; j < arg_runtime_mounts.n_mounts; j++) {
                 RuntimeMount *m = arg_runtime_mounts.mounts + j;
-                _cleanup_free_ char *listen_address = NULL, *id = NULL, *tag = NULL;
+                _cleanup_free_ char *id = NULL, *tag = NULL;
+                _cleanup_close_ int virtiofsd_fd = -EBADF;
                 _cleanup_(fork_notify_terminate) PidRef child = PIDREF_NULL;
 
                 if (!GREEDY_REALLOC(children, n_children + 1))
@@ -3582,7 +3603,7 @@ static int run_virtual_machine(int kvm_device_fd, int vhost_device_fd) {
                                 /* target_uid= */ m->target_uid,
                                 /* uid_range= */ 1U,
                                 runtime_dir,
-                                &listen_address,
+                                &virtiofsd_fd,
                                 &child);
                 if (r < 0)
                         return r;
@@ -3631,9 +3652,9 @@ static int run_virtual_machine(int kvm_device_fd, int vhost_device_fd) {
                         return log_oom();
 
                 config.virtiofs.entries[config.virtiofs.n_entries++] = (VirtiofsInfo) {
-                        .id          = TAKE_PTR(id),
-                        .socket_path = TAKE_PTR(listen_address),
-                        .tag         = TAKE_PTR(tag),
+                        .id  = TAKE_PTR(id),
+                        .fd  = TAKE_FD(virtiofsd_fd),
+                        .tag = TAKE_PTR(tag),
                 };
         }
 
@@ -3653,6 +3674,10 @@ static int run_virtual_machine(int kvm_device_fd, int vhost_device_fd) {
         _cleanup_close_ int smbios_dir_fd = mkdtemp_open("/var/tmp/vmspawn-smbios-XXXXXX", /* flags= */ 0, &smbios_dir);
         if (smbios_dir_fd < 0)
                 return log_error_errno(smbios_dir_fd, "Failed to create temporary directory: %m");
+
+        r = cmdline_add_smbios1(&cmdline);
+        if (r < 0)
+                return r;
 
         r = cmdline_add_smbios11(&cmdline, smbios_dir_fd, smbios_dir);
         if (r < 0)
